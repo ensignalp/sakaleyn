@@ -22,6 +22,12 @@ const GAUGE_MIN_R = 92; // yay ekseninin en küçük yarıçapı
 const GAUGE_MAX_W = 300; // pencere içine sığan en büyük genişlik
 const GAUGE_ANIM_MS = 700;
 const TEXT_LIFT = 2; // metnin alt kenarı ile yay ekseni arası
+// Uçtaki düğme yay çizgisinden kalındır: hem çizim alanının kenar payı hem de
+// yay–metin mesafesi düğmenin dış sınırına göre hesaplanır (kırpılmaz, metne binmez).
+const KNOB_R = GAUGE_LINE * 0.72;
+const KNOB_INNER_R = GAUGE_LINE * 0.38;
+const REACH = Math.max(GAUGE_LINE / 2, KNOB_R); // yay ekseninden en uzak çizilen nokta
+const GAUGE_PAD = Math.ceil(REACH) + 1; // çizim alanı kenar payı
 // logo yeşili (#176A52) → vurgu yeşili (#2a9d78), stylesheet.css ile aynı
 const GREEN_DARK = [23 / 255, 106 / 255, 82 / 255];
 const ACCENT = [42 / 255, 157 / 255, 120 / 255];
@@ -195,7 +201,7 @@ export class SakaleynPopup {
 
     /**
      * Yarıçapı metne göre ayarlar. Her satırın üst köşesi (yarım genişlik, tabandan
-     * yükseklik) yayın iç kenarının en az GAUGE_GAP içinde kalmalı.
+     * yükseklik) yayın ve düğmenin iç kenarının en az GAUGE_GAP içinde kalmalı.
      */
     _fitGauge() {
         if (!this.actor.get_stage())
@@ -211,8 +217,8 @@ export class SakaleynPopup {
             y += h;
             need = Math.max(need, Math.hypot(w / 2, y));
         }
-        const maxR = (GAUGE_MAX_W - GAUGE_LINE) / 2 - 1;
-        this._setRadius(Math.min(maxR, Math.max(GAUGE_MIN_R, Math.ceil(need + GAUGE_GAP + GAUGE_LINE / 2))));
+        const maxR = Math.floor(GAUGE_MAX_W / 2) - GAUGE_PAD;
+        this._setRadius(Math.min(maxR, Math.max(GAUGE_MIN_R, Math.ceil(need + GAUGE_GAP + REACH))));
         this._placeTexts();
     }
 
@@ -221,7 +227,7 @@ export class SakaleynPopup {
         const [, w] = this._texts.get_preferred_width(-1);
         const [, h] = this._texts.get_preferred_height(w);
         const cx = this._gauge.width / 2;
-        const axis = this._gauge.height - GAUGE_LINE / 2 - 1;
+        const axis = this._gauge.height - GAUGE_PAD;
         this._texts.set_position(Math.round(cx - w / 2), Math.round(axis - TEXT_LIFT - h));
     }
 
@@ -229,8 +235,8 @@ export class SakaleynPopup {
         if (r === this._radius && this._gauge.width > 0)
             return;
         this._radius = r;
-        // yay ekseni ve yuvarlak uçlar sığsın: genişlik 2r + kalınlık, yükseklik r + kalınlık
-        this._gauge.set_size(2 * r + GAUGE_LINE + 2, r + GAUGE_LINE + 1);
+        // yay, yuvarlak uçlar ve düğme her konumda sığsın: her yanda GAUGE_PAD pay
+        this._gauge.set_size(2 * (r + GAUGE_PAD), r + 2 * GAUGE_PAD);
         this._gauge.queue_repaint();
     }
 
@@ -240,7 +246,7 @@ export class SakaleynPopup {
         const [w, h] = area.get_surface_size();
         const r = this._radius;
         const cx = w / 2;
-        const cy = h - GAUGE_LINE / 2 - 1;
+        const cy = h - GAUGE_PAD;
         const fg = area.get_theme_node().get_foreground_color();
         cr.setLineWidth(GAUGE_LINE);
         cr.setLineCap(Cairo.LineCap.ROUND);
@@ -250,7 +256,8 @@ export class SakaleynPopup {
 
         const frac = Math.min(1, Math.max(0, this._shown));
         const end = Math.PI + Math.PI * frac;
-        if (frac > 0.002) {
+        // dolgu düğmeden kısaysa çizilmez (yuvarlak ucu düğmenin altından taşardı)
+        if (r * Math.PI * frac > KNOB_R) {
             const grad = new Cairo.LinearGradient(cx - r, 0, cx + r, 0);
             grad.addColorStopRGBA(0, ...GREEN_DARK, 1);
             grad.addColorStopRGBA(1, ...ACCENT, 1);
@@ -262,10 +269,10 @@ export class SakaleynPopup {
         const kx = cx + r * Math.cos(end);
         const ky = cy + r * Math.sin(end);
         cr.setSourceRGBA(...ACCENT, 1);
-        cr.arc(kx, ky, GAUGE_LINE * 0.72, 0, 2 * Math.PI);
+        cr.arc(kx, ky, KNOB_R, 0, 2 * Math.PI);
         cr.fill();
         cr.setSourceRGBA(...CREAM, 1);
-        cr.arc(kx, ky, GAUGE_LINE * 0.38, 0, 2 * Math.PI);
+        cr.arc(kx, ky, KNOB_INNER_R, 0, 2 * Math.PI);
         cr.fill();
         cr.$dispose();
     }
