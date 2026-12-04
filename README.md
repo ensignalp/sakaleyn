@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/ensignalp/sakaleyn/releases/latest"><img src="https://img.shields.io/github/v/release/ensignalp/sakaleyn?label=s%C3%BCr%C3%BCm&color=176A52" alt="Son sürüm"></a>
-  <img src="https://img.shields.io/badge/GNOME-48%20%C2%B7%2049%20%C2%B7%2050-176A52" alt="GNOME 48, 49, 50">
+  <img src="https://img.shields.io/badge/GNOME-48%20%C2%B7%2049%20%C2%B7%2050%20%C2%B7%2051-176A52" alt="GNOME 48, 49, 50, 51">
   <img src="https://img.shields.io/badge/Linux-t%C3%BCm%20da%C4%9F%C4%B1t%C4%B1mlar-176A52" alt="Bütün Linux dağıtımları">
   <a href="LICENSE"><img src="https://img.shields.io/badge/lisans-MIT-176A52" alt="MIT lisansı"></a>
 </p>
@@ -180,6 +180,7 @@ minutes = 60                 # Cuma namazından önce
 
 | Durum | Çözüm |
 |---|---|
+| Fedora 45 / GNOME 51'de "uyumsuz" ya da "OUT OF DATE" | **0.1.1 veya üstünü** kurun (tek komutla kurulum en yeni sürümü kurar), sonra oturumu kapatıp açın. GNOME 51 desteği 0.1.1 ile geldi. |
 | Panelde görünmüyor | Oturumu kapatıp açın. `gnome-extensions info sakaleyn@ensignalp` ile eklentinin etkin olup olmadığına bakın. |
 | Ses çalmıyor | `sakaleyn test-sound nur` çalıştırın. Hata veriyorsa bir ses oynatıcı kurun (`pipewire-utils` en kolayı). |
 | Konum yanlış ya da bulunamıyor | Ayarlar → Konum'dan semt adıyla arayın ya da `sakaleyn city search <ad>` kullanın. GNOME'da Ayarlar → Gizlilik → Konum Hizmetleri açık olmalı. |
@@ -193,7 +194,7 @@ crates/sakaleyn-core   Diyanet ayrıştırıcı, önbellek, ilçe/semt veritaban
                        ayarlar, olay planlayıcı (ağ dışında yan etkisiz, testli)
 crates/sakaleyn        servis (zamanlayıcı, ses, bildirim, MPRIS, GeoClue, logind),
                        CLI, tepsi simgesi
-gnome-extension/       GNOME Shell 48–50 eklentisi + ayarlar arayüzü (settings-ui.js)
+gnome-extension/       GNOME Shell 48–51 eklentisi + ayarlar arayüzü (settings-ui.js)
 settings-app/          aynı ayarlar arayüzünün bağımsız penceresi (GNOME dışı)
 assets/                districts.json, places.json, sesler, logo
 scripts/               veri ve ses üretimi, sürüm paketleri

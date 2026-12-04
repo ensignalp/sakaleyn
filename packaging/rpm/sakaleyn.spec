@@ -6,7 +6,7 @@
 %global uuid sakaleyn@ensignalp
 
 Name:           sakaleyn
-Version:        0.1.0
+Version:        0.1.1
 Release:        1%{?dist}
 Summary:        Prayer times with reminders and adhan for Linux (Diyanet)
 License:        MIT
@@ -76,5 +76,8 @@ cargo test --release --locked
 %{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.sakaleyn.gschema.xml
 
 %changelog
+* Fri Dec 04 2026 Muhammed Alparslan <ensignalp@users.noreply.github.com> - 0.1.1-1
+- GNOME Shell 51 support (Fedora 45).
+
 * Mon Nov 23 2026 Muhammed Alparslan <ensignalp@users.noreply.github.com> - 0.1.0-1
 - First release.
