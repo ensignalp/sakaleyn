@@ -136,7 +136,7 @@ export class SakaleynPopup {
         });
         this._frac = 0; // hedef ilerleme
         this._shown = 0; // çizilen ilerleme (animasyonlu)
-        this._radius = GAUGE_MIN_R;
+        this._radius = 0;
         this._gauge = new St.DrawingArea({style_class: 'sakaleyn-gauge'});
         this._gauge.connect('repaint', area => this._drawGauge(area));
         cd.add_child(this._gauge);
@@ -226,13 +226,13 @@ export class SakaleynPopup {
     _placeTexts() {
         const [, w] = this._texts.get_preferred_width(-1);
         const [, h] = this._texts.get_preferred_height(w);
-        const cx = this._gauge.width / 2;
-        const axis = this._gauge.height - GAUGE_PAD;
+        const cx = this._radius + GAUGE_PAD;
+        const axis = this._radius + GAUGE_PAD;
         this._texts.set_position(Math.round(cx - w / 2), Math.round(axis - TEXT_LIFT - h));
     }
 
     _setRadius(r) {
-        if (r === this._radius && this._gauge.width > 0)
+        if (r === this._radius)
             return;
         this._radius = r;
         // yay, yuvarlak uçlar ve düğme her konumda sığsın: her yanda GAUGE_PAD pay

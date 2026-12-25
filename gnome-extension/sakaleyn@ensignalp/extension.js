@@ -17,6 +17,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {BlurWatcher, solidMenuColors} from './lib/blur.js';
 import {SakaleynClient} from './lib/client.js';
 import {SakaleynDateMenu} from './lib/datemenu.js';
 import {ADHAN_VAKITS, Strings, langOf} from './lib/i18n.js';
@@ -55,9 +56,32 @@ class SakaleynIndicator extends PanelMenu.Button {
         item.add_child(this._popup.actor);
         this.menu.addMenuItem(item);
         this.menu.connectObject('open-state-changed', (_m, open) => {
-            if (open)
+            if (open) {
+                this.applyBackground();
                 this._popup.animateIn();
+            }
         }, this);
+        this.applyBackground();
+    }
+
+    /**
+     * Blur My Shell menüyü bulanıklaştırıyorsa zemin ona bırakılır. Bulanıklık
+     * yoksa (kapalı ya da güç tasarrufunda durmuş) zemin GNOME'un menü rengidir
+     * ve opaktır; tema yarı saydam olsa da yazılar okunur kalır.
+     */
+    applyBackground() {
+        const box = this.menu.box;
+        if (this._ctx.blur.state.active) {
+            // Yalnızca kendi verdiğimiz zemini geri al: BMS aynı öğeye köşe yarıçapı yazar.
+            if (this._solid)
+                box.style = (box.style ?? '').replace(this._solid, '').trim() || null;
+            this._solid = null;
+            return;
+        }
+        const rest = (box.style ?? '').replace(this._solid ?? '', '').trim();
+        const {background, border} = solidMenuColors();
+        this._solid = `background-color: ${background}; border-color: ${border};`;
+        box.style = [this._solid, rest].filter(Boolean).join(' ');
     }
 
     get popup() {
@@ -119,6 +143,9 @@ export default class SakaleynExtension extends Extension {
                 openPopup: () => this._indicator?.menu.open(),
             },
         };
+        ctx.blur = new BlurWatcher(Main.extensionManager, () => this._indicator?.applyBackground());
+        St.ThemeContext.get_for_stage(global.stage).connectObject('changed',
+            () => this._indicator?.applyBackground(), this);
         this._ctx = ctx;
         this._strings = new Strings('tr');
 
@@ -147,12 +174,14 @@ export default class SakaleynExtension extends Extension {
             GLib.source_remove(this._tickId);
             this._tickId = 0;
         }
+        St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
         this._settings?.disconnectObject(this);
         this._client?.destroy();
         this._client = null;
         this._destroyIndicator();
         this._destroyQuickSettings();
         this._destroyDateMenu();
+        this._ctx?.blur.destroy();
         this._ctx = null;
         this._settings = null;
         this._strings = null;
@@ -225,6 +254,11 @@ export default class SakaleynExtension extends Extension {
     _createIndicator() {
         this._destroyIndicator();
         this._indicator = new SakaleynIndicator(this._ctx);
+        // Kabuk kapanırken göstergeyi panel yok eder; saniyelik sayaç ölü öğeye dokunmasın.
+        this._indicator.connect('destroy', actor => {
+            if (this._indicator === actor)
+                this._indicator = null;
+        });
         Main.panel.addToStatusArea(this.uuid, this._indicator,
             this._settings.get_int('panel-index'), this._settings.get_string('panel-position'));
     }
@@ -239,6 +273,10 @@ export default class SakaleynExtension extends Extension {
             return;
         const qs = Main.panel.statusArea.quickSettings;
         this._qs = new SakaleynQuickSettings(this._ctx);
+        this._qs.connect('destroy', actor => {
+            if (this._qs === actor)
+                this._qs = null;
+        });
         // Hızlı Ayarlar bazı öğelerini eşzamansız kurar; hazır olana kadar bekle.
         const attach = () => {
             if (!this._qs)
@@ -266,7 +304,12 @@ export default class SakaleynExtension extends Extension {
     _createDateMenu() {
         if (this._dateMenu || !Main.panel.statusArea.dateMenu)
             return;
-        this._dateMenu = new SakaleynDateMenu(this._ctx);
+        const card = new SakaleynDateMenu(this._ctx);
+        card.actor.connect('destroy', () => {
+            if (this._dateMenu === card)
+                this._dateMenu = null;
+        });
+        this._dateMenu = card;
         this._dateMenu.update(this._ctx.state.data);
     }
 
